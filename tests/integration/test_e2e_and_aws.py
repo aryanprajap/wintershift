@@ -79,16 +79,33 @@ def test_end_to_end_demonstration_and_aws_integration(client):
 
 
 def test_aws_service_http_endpoint_and_db_persistence(db_session, test_engine):
-    """Verify real HTTP boto3 operations against Moto ThreadedServer and DB persistence across fresh sessions."""
-    from moto.server import ThreadedMotoServer
+    """Verify real HTTP boto3 operations against Moto server process and DB persistence across fresh sessions."""
+    import socket
+    import subprocess
+    import time
+    import httpx
     from sqlalchemy.orm import sessionmaker
     from app.models.domain import Organization
     from app.services.aws_service import AWSIntegrationService
 
-    server = ThreadedMotoServer(port=0)
-    server.start()
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+
+    proc = subprocess.Popen(
+        [sys.executable, "-m", "moto.server", "-H", "127.0.0.1", "-p", str(port)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
     try:
-        port = server._server.server_address[1]
+        for _ in range(30):
+            try:
+                r = httpx.get(f"http://127.0.0.1:{port}/moto-api/", timeout=1.0)
+                if r.status_code < 500:
+                    break
+            except Exception:
+                time.sleep(0.2)
+
         svc = AWSIntegrationService()
         svc.endpoint_url = f"http://127.0.0.1:{port}"
         svc.mode = "local_endpoint"
@@ -98,7 +115,8 @@ def test_aws_service_http_endpoint_and_db_persistence(db_session, test_engine):
         assert res["sns"]["status"] == "published"
         assert res["cloudwatch"]["status"] == "logged"
     finally:
-        server.stop()
+        proc.terminate()
+        proc.wait(timeout=5)
 
     # Persistence across fresh SQLAlchemy session
     org = Organization(name="Persistence Check Org", industry_type="municipal")
@@ -108,7 +126,11 @@ def test_aws_service_http_endpoint_and_db_persistence(db_session, test_engine):
     db_session.close()
 
     FreshSession = sessionmaker(bind=test_engine)
-    with FreshSession() as fresh:
+    fresh = FreshSession()
+    try:
         fetched = fresh.query(Organization).filter(Organization.id == org_id).first()
         assert fetched is not None
         assert fetched.name == "Persistence Check Org"
+    finally:
+        fresh.rollback()
+        fresh.close()

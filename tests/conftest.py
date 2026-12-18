@@ -45,6 +45,7 @@ def db_session(test_engine):
         yield session
     finally:
         session.close()
+        test_engine.dispose()
 
 
 @pytest.fixture(scope="function")
