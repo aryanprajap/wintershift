@@ -206,8 +206,15 @@ def assess_task_risk(
             hazards.append(f"Required equipment '{task.requirements.required_equipment}' unavailable")
 
     if task.outdoor_exposure_level == "indoor":
-        # Indoor tasks stay low risk unless equipment is unavailable
-        factors = {"indoor_baseline": 8.0, "equipment_check": cutoff_pts}
+        # Indoor tasks stay low risk unless required equipment is unavailable
+        equip_pts = 0.0
+        indoor_hazards: List[str] = []
+        if task.requirements and not task.requirements.equipment_available:
+            equip_pts = 12.0
+            indoor_hazards.append(f"Required equipment '{task.requirements.required_equipment}' unavailable")
+        factors = {"indoor_baseline": 8.0, "equipment_check": equip_pts}
+        hazards = indoor_hazards
+        cutoff_pts = equip_pts
     else:
         factors["task_exposure"] = task_exp_pts
         factors["machinery_factor"] = machinery_pts
