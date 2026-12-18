@@ -1,0 +1,27 @@
+{
+  "Budget": {
+    "BudgetName": "WinterShift-Hackathon-Guardrail",
+    "BudgetLimit": {
+      "Amount": "5.0",
+      "Unit": "USD"
+    },
+    "TimeUnit": "MONTHLY",
+    "BudgetType": "COST"
+  },
+  "NotificationsWithSubscribers": [
+    {
+      "Notification": {
+        "NotificationType": "ACTUAL",
+        "ComparisonOperator": "GREATER_THAN",
+        "Threshold": 80,
+        "ThresholdType": "PERCENTAGE"
+      },
+      "Subscribers": [
+        {
+          "SubscriptionType": "EMAIL",
+          "Address": "replace-with-your-email@example.com"
+        }
+      ]
+    }
+  ]
+}

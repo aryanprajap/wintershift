@@ -1,0 +1,17 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    background-color: #060b14;
+    color: #f1f5f9;
+    font-family: Inter, system-ui, -apple-system, sans-serif;
+  }
+}
+
+.frost-card {
+  background: linear-gradient(180deg, rgba(17, 28, 46, 0.92) 0%, rgba(11, 18, 32, 0.96) 100%);
+  border: 1px solid rgba(56, 189, 248, 0.14);
+  box-shadow: 0 10px 30px -12px rgba(2, 132, 199, 0.18);
+}

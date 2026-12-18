@@ -1,0 +1,38 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: WinterShift Serverless Weather & Protection Watchdog (AWS SAM)
+
+Globals:
+  Function:
+    Timeout: 15
+    Runtime: python3.12
+    MemorySize: 256
+
+Parameters:
+  ExtremeColdCutoffC:
+    Type: Number
+    Default: -12.0
+  DenseFogCutoffM:
+    Type: Number
+    Default: 200.0
+
+Resources:
+  WeatherWatchdogFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: weather_watchdog/
+      Handler: handler.lambda_handler
+      Description: Evaluates winter site weather telemetry and publishes SNS/CloudWatch alerts on Protection triggers.
+      Environment:
+        Variables:
+          EXTREME_COLD_CUTOFF_C: !Ref ExtremeColdCutoffC
+          DENSE_FOG_CUTOFF_M: !Ref DenseFogCutoffM
+      Events:
+        PeriodicWeatherCheck:
+          Type: Schedule
+          Properties:
+            Schedule: rate(15 minutes)
+            Enabled: false
+      Policies:
+        - SNSPublishMessagePolicy:
+            TopicName: wintershift-safety-alerts

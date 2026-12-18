@@ -1,0 +1,37 @@
+name: WinterShift CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Backend Dependencies
+        run: pip install -r backend/requirements.txt
+      - name: Run Backend, Safety & Integration Tests
+        run: PYTHONPATH=backend pytest tests/ -v
+
+  frontend-build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install Frontend Dependencies
+        working-directory: frontend
+        run: npm install
+      - name: Run Frontend Tests
+        working-directory: frontend
+        run: npm test
+      - name: Build Production Bundle
+        working-directory: frontend
+        run: npm run build

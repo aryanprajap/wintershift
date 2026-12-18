@@ -1,0 +1,101 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: WinterShift Least-Privilege AWS Foundation (S3 Artifacts, SNS Alerts, CloudWatch Logs, IAM Role, EC2 Security Group)
+
+Parameters:
+  AdminCidr:
+    Type: String
+    Description: Restricted CIDR allowed for SSH (e.g. YOUR_IP/32)
+  BucketName:
+    Type: String
+    Default: wintershift-artifacts-hackathon
+
+Resources:
+  WinterShiftArtifactsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Ref BucketName
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireOldBackups
+            Status: Enabled
+            ExpirationInDays: 14
+
+  WinterShiftSafetyTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: wintershift-safety-alerts
+
+  WinterShiftLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /wintershift/backend
+      RetentionInDays: 7
+
+  WinterShiftEC2Role:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: WinterShiftLeastPrivilegePolicy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:GetObject
+                  - s3:ListBucket
+                Resource:
+                  - !GetAtt WinterShiftArtifactsBucket.Arn
+                  - !Sub "${WinterShiftArtifactsBucket.Arn}/*"
+              - Effect: Allow
+                Action:
+                  - sns:Publish
+                Resource: !Ref WinterShiftSafetyTopic
+              - Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                  - logs:DescribeLogStreams
+                Resource: !GetAtt WinterShiftLogGroup.Arn
+
+  WinterShiftSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: WinterShift Web & Restricted SSH (Postgres 5432 never exposed)
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 443
+          ToPort: 443
+          CidrIp: 0.0.0.0/0
+        - IpProtocol: tcp
+          FromPort: 22
+          ToPort: 22
+          CidrIp: !Ref AdminCidr
+
+Outputs:
+  BucketArn:
+    Value: !GetAtt WinterShiftArtifactsBucket.Arn
+  TopicArn:
+    Value: !Ref WinterShiftSafetyTopic.TopicArn
+  LogGroupName:
+    Value: !Ref WinterShiftLogGroup
