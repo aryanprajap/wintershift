@@ -26,19 +26,24 @@ WinterShift implements the full seven-stage operational cycle:
 ## Quick Start (macOS Apple Silicon / Local PostgreSQL)
 
 1. Ensure PostgreSQL 16 is running and database `wintershift` exists.
-2. Train ML model, apply Alembic migrations, and seed demo accounts:
+2. From the repository root (`/Users/aryanprajapati/Desktop/FrostIQ`), run the one-command launcher:
    ```bash
-   cd backend
-   .venv/bin/alembic upgrade head
-   .venv/bin/python scripts/seed_demo.py
-   .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+   ./start_dev.sh
    ```
-3. Launch frontend:
-   ```bash
-   cd frontend
-   npm run dev
-   ```
-4. Open `http://localhost:5173`.
+   Or start backend and frontend in **two separate terminals** from the repository root:
+   - Terminal 1 (Backend on port `8008`):
+     ```bash
+     cd /Users/aryanprajapati/Desktop/FrostIQ/backend
+     .venv/bin/alembic upgrade head
+     .venv/bin/python scripts/seed_demo.py
+     .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8008 --reload
+     ```
+   - Terminal 2 (Frontend on port `5173`):
+     ```bash
+     cd /Users/aryanprajapati/Desktop/FrostIQ/frontend
+     npm run dev
+     ```
+3. Open `http://localhost:5173`.
 
 ### Labelled Demo Accounts
 
