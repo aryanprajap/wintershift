@@ -1,6 +1,4 @@
-Here is a clean, to-the-point `README.md` ready to paste into your GitHub repository:
 
-```markdown
 # FrostIQ — Winter Workforce Safety & Smart Scheduling Platform
 
 **Predict. Optimize. Protect.**  
