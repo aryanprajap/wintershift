@@ -1,68 +1,109 @@
-# WinterShift — Intelligent Winter Workforce Management & Safety Platform
+Here is a clean, to-the-point `README.md` ready to paste into your GitHub repository:
 
-**Tagline:** *Predict. Optimize. Protect.*  
-**Owner & Sole Developer:** Aryan Prajapati  
-**Primary Industry:** Construction and Infrastructure (with Logistics & Transportation and Municipal & Public Services presets)
+```markdown
+# FrostIQ — Winter Workforce Safety & Smart Scheduling Platform
 
-> **Decision-Support Disclaimer:** WinterShift is an occupational safety **decision-support prototype**. Its risk bands (`0-24 Low`, `25-49 Moderate`, `50-74 High`, `75-100 Critical`) are configurable prototype thresholds, and its Random Forest model is trained on explicitly labeled **synthetic data**. Deterministic safety rules always take precedence over experimental ML predictions and productivity optimization.
-
----
-
-## Core Architecture & Operational Cycle
-
-WinterShift implements the full seven-stage operational cycle:
-
-`OBSERVE → PREDICT → VALIDATE → OPTIMIZE → COMMUNICATE → PROTECT → REASSESS`
-
-1. **Predictive Winter-Risk Intelligence:** Combines live Open-Meteo telemetry (or labeled cached/demo/simulated scenarios), wind chill & ice-risk modeling, worker exposure/PPE state, explainable deterministic 0–100 scoring, and an experimental Scikit-learn Random Forest classifier with precision, recall, F1, confusion matrix, and model versioning.
-2. **Intelligent Workforce Optimization (Google OR-Tools CP-SAT):** Constraint-based workforce scheduling enforcing worker certifications, availability, task dependencies, weather cutoffs, PPE compliance, continuous cold exposure limits, mandatory warming breaks, max shift hours, and fairness balancing—with explicit `OPTIMAL`/`FEASIBLE`/`INFEASIBLE`/`TIMEOUT` diagnostics and pre-approval safety revalidation.
-3. **Protection Mode & Dual AI Voice Copilots:**
-   - **Protection Mode:** Automatic rule-triggered safety stops, PPE checklists, missing-PPE alerts, exposure tracking, warming/hydration breaks, hazard/incident reporting, and authorized supervisor clearance.
-   - **Dual Voice Copilots:** Role-isolated Manager and Worker copilots supporting **English**, **Hindi**, and **Hinglish** via Web Speech API + SpeechSynthesis with editable transcripts and text fallback.
-4. **AWS Integration:** `boto3` integration for **S3** (reports & snapshots), **SNS** (critical Protection Mode alerts), and **CloudWatch Logs** (telemetry), plus an **AWS SAM** serverless watchdog (`infrastructure/sam/`) and **EC2 + Docker Compose + Nginx + CloudFormation + IAM** deployment stack (`infrastructure/aws/`).
+**Predict. Optimize. Protect.**  
+FrostIQ is a cloud-native, multi-tenant workforce safety and shift-optimization platform for extreme winter operations. It combines deterministic cold-safety rules, Google OR-Tools CP-SAT scheduling, real-time two-way Manager ↔ Worker alerts, and a bilingual (English / Hindi / Hinglish) Gemini Voice Assistant.
 
 ---
 
-## Quick Start (macOS Apple Silicon / Local PostgreSQL)
+## Key Features
 
-1. Ensure PostgreSQL 16 is running and database `wintershift` exists.
-2. From the repository root (`/Users/aryanprajapati/Desktop/FrostIQ`), run the one-command launcher:
-   ```bash
-   ./start_dev.sh
-   ```
-   Or start backend and frontend in **two separate terminals** from the repository root:
-   - Terminal 1 (Backend on port `8008`):
-     ```bash
-     cd /Users/aryanprajapati/Desktop/FrostIQ/backend
-     .venv/bin/alembic upgrade head
-     .venv/bin/python scripts/seed_demo.py
-     .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8008 --reload
-     ```
-   - Terminal 2 (Frontend on port `5173`):
-     ```bash
-     cd /Users/aryanprajapati/Desktop/FrostIQ/frontend
-     npm run dev
-     ```
-3. Open `http://localhost:5173`.
+### Manager Portal (`/manager`)
+- **Overview & Weather**: Live temperature, wind chill, visibility, ice-risk index, 24h forecast, and storm simulation (Open-Meteo).
+- **Risk Overview**: Today's scheduled workers dashboard with explainable per-worker risk drivers (exposure vs. limit, wind chill, PPE status).
+- **Smart Schedule**: Google OR-Tools CP-SAT optimizer that assigns qualified crew into safe time windows with warming breaks while preserving productivity.
+- **Safety & PPE**: Protection Mode holds, one-click stop clearance, precautions checklist, and PPE compliance tracking.
+- **Incidents & Live Requests**: Real-time worker help popups with Web Audio chime, two-way replies, and `Open → In Progress → Resolved` incident tracking.
+- **Voice Assistant**: Gemini-powered (`gemini-3.5-flash-lite` + smart local fallback) assistant with action confirmation cards to query schedules, add workers, message crew, or log incidents.
 
-### Labelled Demo Accounts
-
-- **Manager:** `manager@wintershift.demo` / `WinterManager#2026`
-- **Supervisor:** `supervisor@wintershift.demo` / `WinterSupervisor#2026`
-- **Worker (Rohan):** `rohan.worker@wintershift.demo` / `WinterWorker#2026`
+### Worker Portal (`/worker`)
+- **Shift & Tasks**: Displays active Manager name, live weather, shift status, assigned time windows, task acknowledgement, and 1-tap **Call Manager / Need Help**.
+- **Gear, Breaks & Hazard**: Personal PPE checklist, missing-gear reporting, cold-exposure timer with warming-break logging, and quick hazard reporting.
+- **Important Messages**: Real-time manager replies, broadcasts, and incident updates with individual/bulk message clearing.
+- **Voice Assistant**: Privacy-isolated personal safety assistant explaining precautions in English, Hindi, or Hinglish.
 
 ---
 
-## Documentation Index
+## AWS Serverless Architecture
 
-- [`docs/MASTER_REQUIREMENTS.md`](docs/MASTER_REQUIREMENTS.md)
-- [`docs/PROJECT_STATUS.md`](docs/PROJECT_STATUS.md)
-- [`docs/FEATURE_TRACKER.md`](docs/FEATURE_TRACKER.md)
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
-- [`docs/API_CONTRACT.md`](docs/API_CONTRACT.md)
-- [`docs/DATABASE_SCHEMA.md`](docs/DATABASE_SCHEMA.md)
-- [`docs/SAFETY_RULES.md`](docs/SAFETY_RULES.md)
-- [`docs/AWS_DEPLOYMENT.md`](docs/AWS_DEPLOYMENT.md)
-- [`docs/AWS_COST_PLAN.md`](docs/AWS_COST_PLAN.md)
-- [`docs/TEST_PLAN.md`](docs/TEST_PLAN.md)
-- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md)
+```mermaid
+flowchart LR
+    U["Manager & Worker Browsers"] -->|HTTPS| AMP["AWS Amplify (React + Vite SPA)"]
+    AMP -->|"/api/v1/*"| ECS["Amazon ECS Express Mode (FastAPI :8000)"]
+    ECR["Amazon ECR (frostiq-backend)"] -->|Docker Image| ECS
+    ECS -->|"SSL (psycopg3)"| NEON["Neon Serverless PostgreSQL 16"]
+    ECS -->|"Voice & Actions"| GEM["Google Gemini API"]
+    ECS -->|"Forecast & Wind Chill"| OMET["Open-Meteo API"]
+```
+
+| Layer | Service / Stack | Purpose |
+| :--- | :--- | :--- |
+| **Frontend** | AWS Amplify (`ap-south-1`) | Hosts React + Vite SPA over HTTPS CDN |
+| **Backend** | Amazon ECS Express Mode | Managed Fargate container (`FastAPI`, `OR-Tools`, `scikit-learn`) with `/health` checks |
+| **Container Registry** | Amazon ECR | Stores private `frostiq-backend` Docker images |
+| **Database** | Neon Serverless PostgreSQL 16 | Multi-tenant relational DB with Alembic migrations |
+| **AI & Weather** | Google Gemini + Open-Meteo | Conversational tool-calling assistant & live meteorological data |
+
+---
+
+## CI/CD Pipeline
+
+```mermaid
+flowchart LR
+    GIT["Git Push / PR (main)"] --> CI["GitHub Actions: FrostIQ CI"]
+    CI -->|"1. Postgres 16 + Alembic + 12 pytest"| BT["Backend Tests"]
+    CI -->|"2. npm ci + Vitest + Vite Build"| FT["Frontend Build & Test"]
+    CI -->|"3. Dockerfile Verification"| DB["Docker Build Check"]
+    GIT -->|"Push to main (backend/**)"| CD_BE["GitHub Actions: Push to AWS ECR"]
+    CD_BE --> ECR["Amazon ECR -> ECS Express Mode"]
+    GIT -->|"Push to main"| CD_FE["AWS Amplify Auto-Deploy (amplify.yml)"]
+```
+
+- **Continuous Integration (`.github/workflows/ci.yml`)**: Runs on every push and PR — provisions PostgreSQL 16, runs `alembic upgrade head`, executes all 12 `pytest` tests (auth/RBAC, safety rules, OR-Tools optimizer, two-way alerts, voice actions), runs Vitest + Vite production build, and validates Dockerfiles.
+- **Backend CD (`.github/workflows/deploy-ecr-apprunner.yml`)**: On pushes to `main`, builds `./backend` and pushes `:latest` and `:<sha>` images to Amazon ECR for ECS Express Mode.
+- **Frontend CD (`amplify.yml`)**: Automatically builds `frontend/` and deploys `dist/` to AWS Amplify on every push to `main`.
+
+---
+
+## Local Development
+
+### Prerequisites
+- Python 3.12+
+- Node.js 20+
+
+### 1. Configure Environment
+```bash
+cp .env.example .env
+# Add DATABASE_URL (SQLite or PostgreSQL) and optional COPILOT_API_KEY
+```
+
+### 2. Backend
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate  |  macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+alembic upgrade head
+python scripts/seed_demo.py
+uvicorn app.main:app --reload --port 8008
+```
+
+### 3. Frontend
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+### 4. Run Tests
+```bash
+# Backend (from repo root)
+PYTHONPATH=backend pytest tests/ -v
+
+# Frontend (from frontend/)
+npm test
+npm run build
+```
+```
