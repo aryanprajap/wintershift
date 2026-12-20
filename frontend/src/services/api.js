@@ -120,9 +120,9 @@ export const api = {
   markNotificationRead: (id) => apiClient.post(`/notifications/${id}/read`).then((r) => r.data),
   clearNotification: (id) => apiClient.post(`/notifications/${id}/clear`).then((r) => r.data),
 
-  // Voice Copilots
-  queryManagerCopilot: (data) => apiClient.post("/voice/manager/query", data).then((r) => r.data),
-  queryWorkerCopilot: (data) => apiClient.post("/voice/worker/query", data).then((r) => r.data),
+  // Voice Copilots (allow extra time for live LLM + cross-region DB queries)
+  queryManagerCopilot: (data) => apiClient.post("/voice/manager/query", data, { timeout: 45000 }).then((r) => r.data),
+  queryWorkerCopilot: (data) => apiClient.post("/voice/worker/query", data, { timeout: 45000 }).then((r) => r.data),
   confirmVoiceAction: (action_id) => apiClient.post("/voice/actions/confirm", { action_id }).then((r) => r.data),
   cancelVoiceAction: (action_id) => apiClient.post("/voice/actions/cancel", { action_id }).then((r) => r.data),
   getVoiceHistory: () => apiClient.get("/voice/history").then((r) => r.data),
