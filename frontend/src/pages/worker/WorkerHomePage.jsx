@@ -1,10 +1,10 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
-import { ShieldAlert, ThermometerSnowflake, CheckCircle2, PhoneCall, Mic } from "lucide-react";
+import { ShieldCheck, ThermometerSnowflake, CheckCircle2, PhoneCall, Mic, UserCheck } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { api } from "../../services/api";
-import { DataSourceBadge, RiskBadge } from "../../components/StatusBadges";
-import { extractErrorMessage, formatHour } from "../../utils/formatters";
+import { RiskBadge } from "../../components/StatusBadges";
+import { extractErrorMessage, formatTimeWindow } from "../../utils/formatters";
 
 export function WorkerHomePage() {
   const { user, sites } = useAuth();
@@ -12,6 +12,7 @@ export function WorkerHomePage() {
   const [schedule, setSchedule] = useState(null);
   const [workerProfile, setWorkerProfile] = useState(null);
   const [weatherInfo, setWeatherInfo] = useState(null);
+  const [helpNote, setHelpNote] = useState("");
   const [msg, setMsg] = useState("");
   const [error, setError] = useState("");
 
@@ -40,81 +41,117 @@ export function WorkerHomePage() {
     loadData();
   }, [loadData]);
 
-  const handleSupervisorSos = async () => {
+  const handleRequestHelp = async () => {
     setError("");
     try {
-      await api.requestSupervisorAssistance(workerProfile?.site_id || sites[0]?.id, "Worker requested immediate assistance from shift dashboard.");
-      setMsg("Supervisor assistance alert sent immediately.");
+      await api.requestSupervisorAssistance(
+        workerProfile?.site_id || sites[0]?.id,
+        helpNote.trim() || "Need help on site right now."
+      );
+      setHelpNote("");
+      setMsg("Help request sent! Your manager will reply in Important Messages.");
     } catch (err) {
       setError(extractErrorMessage(err));
     }
   };
 
+  const managerName = schedule?.manager_name || user?.manager_name || "Site Manager";
+  const supervisorName = schedule?.supervisor_name || user?.supervisor_name;
+
   return (
     <div className="space-y-4">
-      {error && <div className="rounded-xl border border-red-500/40 bg-red-500/15 p-3 text-xs text-red-200">{error}</div>}
-      {msg && <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3 text-xs text-emerald-200">{msg}</div>}
+      {error && <div className="rounded-xl border border-[#F2C0CA] bg-[#FCE8EC] p-3 text-xs text-[#862B3D]">{error}</div>}
+      {msg && <div className="rounded-xl border border-[#BFE2CF] bg-[#E8F5EE] p-3 text-xs text-[#2B6B4D]">{msg}</div>}
 
-      {/* Personal Risk + Weather Hero */}
-      <div className="frost-card rounded-2xl p-4 space-y-3">
-        <div className="flex items-center justify-between">
+      {/* Manager & Site Card */}
+      <div className="frost-card rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <div className="h-10 w-10 rounded-xl bg-pastel-ice text-frost-500 flex items-center justify-center shrink-0">
+            <UserCheck className="h-5 w-5" />
+          </div>
           <div>
-            <div className="text-xs text-slate-400">Personal Winter Risk</div>
-            <div className="text-3xl font-bold text-white mt-0.5">
-              {myRisk?.score?.toFixed(0) ?? "--"}
-              <span className="text-sm text-slate-400">/100</span>
-            </div>
+            <div className="text-[11px] text-ink-muted">Your Manager</div>
+            <div className="text-sm font-bold text-ink">{managerName}</div>
+            {supervisorName && (
+              <div className="text-[11px] text-ink-muted">Supervisor: {supervisorName}</div>
+            )}
           </div>
-          <RiskBadge band={myRisk?.risk_band || "low"} />
         </div>
-        {weatherInfo?.weather && (
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-arctic-950 p-3 text-xs border border-slate-800">
-            <div>
-              <div className="text-slate-400">Local Weather</div>
-              <div className="font-semibold text-white">
-                {weatherInfo.weather.temperature_c}°C (Wind Chill {weatherInfo.weather.wind_chill_c}°C) • Vis {weatherInfo.weather.visibility_m}m
-              </div>
-            </div>
-            <DataSourceBadge source={weatherInfo.data_source} />
-          </div>
-        )}
+        <RiskBadge band={myRisk?.risk_band || "low"} score={myRisk?.score} />
       </div>
 
-      {/* Quick Mobile Actions */}
-      <div className="grid grid-cols-2 gap-3 text-xs">
-        <Link to="/worker/copilot" className="frost-card rounded-xl p-3.5 flex items-center gap-2.5 hover:border-sky-400">
-          <Mic className="h-5 w-5 text-sky-400 shrink-0" />
+      {/* Weather + Safety Snapshot */}
+      {weatherInfo?.weather && (
+        <div className="frost-card rounded-2xl p-4 grid grid-cols-3 gap-3 text-center">
+          <div className="frost-surface rounded-xl p-2.5">
+            <div className="text-[11px] text-ink-muted">Temp</div>
+            <div className="text-lg font-bold tabular-nums text-ink">{weatherInfo.weather.temperature_c}°C</div>
+          </div>
+          <div className="frost-surface rounded-xl p-2.5">
+            <div className="text-[11px] text-ink-muted">Feels Like</div>
+            <div className="text-lg font-bold tabular-nums text-frost-600">{weatherInfo.weather.wind_chill_c}°C</div>
+          </div>
+          <div className="frost-surface rounded-xl p-2.5">
+            <div className="text-[11px] text-ink-muted">Visibility</div>
+            <div className="text-lg font-bold tabular-nums text-ink">{weatherInfo.weather.visibility_m}m</div>
+          </div>
+        </div>
+      )}
+
+      {/* Quick Actions */}
+      <div className="grid sm:grid-cols-2 gap-3 text-xs">
+        <Link
+          to="/worker/copilot"
+          className="frost-card rounded-2xl p-4 flex items-center gap-3 hover:border-frost-400 hover:bg-pastel-ice/50 transition"
+        >
+          <div className="h-10 w-10 rounded-xl bg-pastel-lavender text-[#53468F] flex items-center justify-center shrink-0">
+            <Mic className="h-5 w-5" />
+          </div>
           <div>
-            <div className="font-bold text-white">Ask Voice Copilot</div>
-            <div className="text-[11px] text-slate-400">EN / Hindi / Hinglish</div>
+            <div className="font-bold text-ink">Safety Assistant</div>
+            <div className="text-[11px] text-ink-muted">English · Hindi · Hinglish</div>
           </div>
         </Link>
-        <button
-          type="button"
-          onClick={handleSupervisorSos}
-          className="rounded-xl border border-rose-500/40 bg-rose-500/15 p-3.5 flex items-center gap-2.5 text-left hover:bg-rose-500/25"
-        >
-          <PhoneCall className="h-5 w-5 text-rose-400 shrink-0" />
-          <div>
-            <div className="font-bold text-white">Supervisor Assist</div>
-            <div className="text-[11px] text-rose-200">Instant priority alert</div>
+
+        <div className="rounded-2xl border border-[#F2C0CA] bg-[#FCE8EC]/70 p-4 space-y-2">
+          <div className="flex items-center gap-2 font-bold text-[#963042]">
+            <PhoneCall className="h-4 w-4" /> Need Help?
           </div>
-        </button>
+          <div className="flex gap-2">
+            <input
+              value={helpNote}
+              onChange={(e) => setHelpNote(e.target.value)}
+              placeholder="Quick note (optional)..."
+              className="frost-input flex-1 px-2.5 py-1.5 text-xs bg-white"
+            />
+            <button
+              type="button"
+              onClick={handleRequestHelp}
+              className="rounded-xl bg-[#C24B5F] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#AA3E51]"
+            >
+              Call Help
+            </button>
+          </div>
+        </div>
       </div>
 
-      {/* Exposure & PPE */}
+      {/* Cold Time & Gear */}
       {workerProfile && (
         <div className="frost-card rounded-2xl p-4 grid grid-cols-2 gap-3 text-xs">
-          <div>
-            <div className="text-slate-400 flex items-center gap-1"><ThermometerSnowflake className="h-3.5 w-3.5 text-sky-400" /> Cold Exposure</div>
-            <div className="mt-1 font-mono text-base font-bold text-white">
-              {workerProfile.current_exposure_min}/{workerProfile.max_continuous_exposure_min} min
+          <div className="frost-surface rounded-xl p-3">
+            <div className="text-ink-muted flex items-center gap-1">
+              <ThermometerSnowflake className="h-3.5 w-3.5 text-frost-500" /> Cold Time
+            </div>
+            <div className="mt-1 text-base font-bold tabular-nums text-ink">
+              {workerProfile.current_exposure_min} / {workerProfile.max_continuous_exposure_min} min
             </div>
           </div>
-          <div>
-            <div className="text-slate-400 flex items-center gap-1"><ShieldAlert className="h-3.5 w-3.5 text-amber-400" /> PPE Status</div>
-            <div className={`mt-1 text-base font-bold uppercase ${workerProfile.ppe_compliance_status === "verified" ? "text-emerald-300" : "text-rose-300"}`}>
-              {workerProfile.ppe_compliance_status}
+          <div className="frost-surface rounded-xl p-3">
+            <div className="text-ink-muted flex items-center gap-1">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#3D8B68]" /> Safety Gear
+            </div>
+            <div className={`mt-1 text-base font-bold ${workerProfile.ppe_compliance_status === "verified" ? "text-[#2B6B4D]" : "text-[#963042]"}`}>
+              {workerProfile.ppe_compliance_status === "verified" ? "All Ready" : "Check Gear"}
             </div>
           </div>
         </div>
@@ -123,29 +160,33 @@ export function WorkerHomePage() {
       {/* Today's Tasks */}
       <div className="frost-card rounded-2xl p-4 space-y-2.5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-white">Today's Shift Assignments</h2>
-          <Link to="/worker/tasks" className="text-xs text-sky-400 hover:underline">Full Schedule →</Link>
+          <h2 className="text-sm font-bold text-ink">Today's Plan</h2>
+          <Link to="/worker/tasks" className="text-xs font-medium text-frost-500 hover:underline">
+            See all →
+          </Link>
         </div>
         {!schedule?.assignments?.length ? (
-          <p className="text-xs text-slate-400">No tasks assigned in active schedule yet.</p>
+          <p className="text-xs text-ink-muted">No tasks assigned yet.</p>
         ) : (
           schedule.assignments.map((a) => (
-            <div key={a.id} className="rounded-xl border border-slate-800 bg-arctic-950 p-3 flex items-center justify-between gap-2 text-xs">
+            <div key={a.id} className="frost-surface rounded-xl p-3 flex items-center justify-between gap-2 text-xs">
               <div>
-                <div className="font-semibold text-white">{a.task_title}</div>
-                <div className="text-[11px] text-slate-400 font-mono">
-                  {formatHour(a.start_hour)} – {formatHour(a.end_hour)} • {a.assignment_type}
+                <div className="font-semibold text-ink">{a.task_title}</div>
+                <div className="text-[11px] text-ink-muted tabular-nums">
+                  {formatTimeWindow(a.start_hour, a.end_hour)}
                 </div>
               </div>
               {a.acknowledged_by_worker ? (
-                <span className="inline-flex items-center gap-1 text-emerald-300 font-semibold"><CheckCircle2 className="h-4 w-4" /> Ack</span>
+                <span className="inline-flex items-center gap-1 text-[#2B6B4D] font-semibold">
+                  <CheckCircle2 className="h-4 w-4" /> Confirmed
+                </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => api.acknowledgeAssignment(a.id).then(loadData)}
-                  className="rounded-lg bg-sky-500 px-2.5 py-1 font-semibold text-slate-950"
+                  className="rounded-xl bg-frost-500 px-3 py-1.5 font-semibold text-white hover:bg-frost-600"
                 >
-                  Acknowledge
+                  Confirm
                 </button>
               )}
             </div>
@@ -153,12 +194,12 @@ export function WorkerHomePage() {
         )}
       </div>
 
-      {/* Safety Precautions */}
+      {/* Friendly Safety Tips */}
       {myRisk?.recommendations?.length > 0 && (
         <div className="frost-card rounded-2xl p-4 space-y-1.5 text-xs">
-          <h2 className="text-sm font-bold text-white">Active Safety Precautions</h2>
+          <h2 className="text-sm font-bold text-ink">Stay Safe Today</h2>
           {myRisk.recommendations.map((rec, i) => (
-            <p key={i} className="text-slate-300">• {rec}</p>
+            <p key={i} className="text-ink-secondary">• {rec}</p>
           ))}
         </div>
       )}

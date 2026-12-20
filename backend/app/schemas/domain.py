@@ -35,6 +35,8 @@ class UserOut(ORMBase):
     preferred_language: str
     is_active: bool
     worker_id: Optional[int] = None
+    manager_name: Optional[str] = None
+    supervisor_name: Optional[str] = None
 
 
 class TokenResponse(BaseModel):
@@ -398,6 +400,7 @@ class IncidentCreate(BaseModel):
 
 class IncidentUpdate(BaseModel):
     status: Literal["open", "investigating", "resolved"]
+    manager_response: Optional[str] = Field(default=None, max_length=600)
 
 
 class IncidentOut(ORMBase):
@@ -409,8 +412,14 @@ class IncidentOut(ORMBase):
     title: str
     description: str
     status: str
+    manager_response: str = ""
     created_at: datetime
     resolved_at: Optional[datetime] = None
+
+
+class AlertRespondRequest(BaseModel):
+    response: str = Field(min_length=1, max_length=600)
+    acknowledge: bool = True
 
 
 class AlertOut(ORMBase):
@@ -418,10 +427,16 @@ class AlertOut(ORMBase):
     site_id: int
     target_role: str
     target_user_id: Optional[int] = None
+    related_user_id: Optional[int] = None
+    alert_type: str = "general"
     severity: str
     title: str
     message: str
+    manager_response: str = ""
+    responded_at: Optional[datetime] = None
     is_acknowledged: bool
+    is_cleared: bool = False
+    cleared_at: Optional[datetime] = None
     created_at: datetime
 
 
@@ -432,6 +447,8 @@ class NotificationOut(ORMBase):
     title: str
     body: str
     is_read: bool
+    is_cleared: bool = False
+    cleared_at: Optional[datetime] = None
     delivery_status: str
     created_at: datetime
 
@@ -441,6 +458,12 @@ class VoiceQueryRequest(BaseModel):
     text: str = Field(min_length=1, max_length=1000)
     language: Literal["en", "hi", "hinglish"] = "en"
     site_id: Optional[int] = None
+    session_id: Optional[str] = None
+    pending_action_id: Optional[str] = None
+
+
+class VoiceActionRequest(BaseModel):
+    action_id: str = Field(min_length=4, max_length=80)
 
 
 class VoiceQueryResponse(BaseModel):
@@ -451,6 +474,10 @@ class VoiceQueryResponse(BaseModel):
     speech_text: str
     grounded_facts: Dict[str, Any]
     suggested_prompts: List[str]
+    follow_up_questions: List[str] = Field(default_factory=list)
+    engine_used: str = "smart_local"
+    pending_action: Optional[Dict[str, Any]] = None
+    executed_action: Optional[Dict[str, Any]] = None
     disclaimer: str
 
 

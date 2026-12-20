@@ -1,0 +1,48 @@
+name: Deploy FrostIQ to AWS EC2
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      HAS_EC2_SECRETS: ${{ secrets.EC2_HOST != '' && secrets.EC2_USER != '' && secrets.EC2_SSH_KEY != '' }}
+    steps:
+      - name: Check EC2 deployment secrets
+        if: env.HAS_EC2_SECRETS != 'true'
+        run: |
+          echo "EC2 secrets (EC2_HOST, EC2_USER, EC2_SSH_KEY) are not configured yet."
+          echo "Skipping live deployment safely. Add them under Repository Settings > Secrets > Actions when your EC2 instance is ready."
+
+      - name: Deploy over SSH & Verify Health
+        if: env.HAS_EC2_SECRETS == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.EC2_HOST }}
+          username: ${{ secrets.EC2_USER }}
+          key: ${{ secrets.EC2_SSH_KEY }}
+          port: ${{ secrets.EC2_PORT || 22 }}
+          script: |
+            set -euo pipefail
+            APP_DIR="${{ secrets.EC2_APP_DIR || '/home/ubuntu/wintershift' }}"
+            cd "$APP_DIR"
+            git fetch origin main
+            git checkout main
+            git pull --ff-only origin main
+            docker compose up -d --build
+            docker compose exec -T backend alembic upgrade head
+            for i in $(seq 1 12); do
+              if curl -sf http://127.0.0.1/health && curl -sf http://127.0.0.1/ready; then
+                echo ""
+                echo "FrostIQ deployment healthy!"
+                exit 0
+              fi
+              sleep 5
+            done
+            echo "Health check failed after 60s."
+            docker compose ps
+            exit 1

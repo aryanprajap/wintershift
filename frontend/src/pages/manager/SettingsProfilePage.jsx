@@ -43,7 +43,7 @@ export function SettingsProfilePage() {
         },
       });
       setOrg(updated);
-      setMsg("Organization industry preset & configurable safety thresholds saved.");
+      setMsg("Settings saved.");
     } catch (err) {
       setError(extractErrorMessage(err));
     }
@@ -51,25 +51,28 @@ export function SettingsProfilePage() {
 
   return (
     <div className="space-y-5 max-w-2xl">
-      <h1 className="text-xl font-bold text-white flex items-center gap-2">
-        <Settings className="h-5 w-5 text-sky-400" /> Organization Settings &amp; User Profile
-      </h1>
+      <div>
+        <h1 className="text-xl font-bold text-ink flex items-center gap-2">
+          <Settings className="h-5 w-5 text-frost-500" /> Settings
+        </h1>
+        <p className="text-xs text-ink-muted">Your account and safety limits.</p>
+      </div>
 
-      {error && <div className="rounded-xl border border-red-500/40 bg-red-500/15 p-3 text-xs text-red-200">{error}</div>}
-      {msg && <div className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 p-3 text-xs text-emerald-200">{msg}</div>}
+      {error && <div className="rounded-xl border border-[#F2C0CA] bg-[#FCE8EC] p-3 text-xs text-[#862B3D]">{error}</div>}
+      {msg && <div className="rounded-xl border border-[#BFE2CF] bg-[#E8F5EE] p-3 text-xs text-[#2B6B4D]">{msg}</div>}
 
       <div className="frost-card rounded-2xl p-5 space-y-2 text-xs">
-        <h2 className="text-sm font-bold text-white">Authenticated Profile</h2>
-        <p className="text-slate-300">Name: <strong>{user?.full_name}</strong></p>
-        <p className="text-slate-300">Email: <span className="font-mono">{user?.email}</span></p>
-        <p className="text-slate-300">Role: <span className="uppercase font-semibold text-sky-300">{user?.role}</span></p>
+        <h2 className="text-sm font-bold text-ink">Profile</h2>
+        <div className="text-ink-secondary">Name: <strong className="text-ink">{user?.full_name}</strong></div>
+        <div className="text-ink-secondary">Email: <span className="font-medium text-ink">{user?.email}</span></div>
+        <div className="text-ink-secondary">Role: <span className="capitalize font-semibold text-frost-600">{user?.role}</span></div>
       </div>
 
       <form onSubmit={handleSave} className="frost-card rounded-2xl p-5 space-y-4 text-xs">
-        <h2 className="text-sm font-bold text-white">Configurable Prototype Industry Risk Rules</h2>
+        <h2 className="text-sm font-bold text-ink">Organization Safety Limits</h2>
         <div>
-          <label className="block text-slate-300 mb-1">Industry Preset</label>
-          <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-white">
+          <label className="block text-ink-secondary mb-1">Industry</label>
+          <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="frost-input w-full px-3 py-2 text-sm">
             <option value="construction">Construction &amp; Infrastructure</option>
             <option value="logistics">Logistics &amp; Transportation</option>
             <option value="municipal">Municipal &amp; Public Services</option>
@@ -77,20 +80,20 @@ export function SettingsProfilePage() {
         </div>
         <div className="grid sm:grid-cols-3 gap-3">
           <div>
-            <label className="block text-slate-300 mb-1">Extreme Wind Chill (°C)</label>
-            <input type="number" step="0.5" value={coldCutoff} onChange={(e) => setColdCutoff(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-white" />
+            <label className="block text-ink-secondary mb-1">Cold Limit (°C)</label>
+            <input type="number" step="0.5" value={coldCutoff} onChange={(e) => setColdCutoff(e.target.value)} className="frost-input w-full px-3 py-2 text-sm" />
           </div>
           <div>
-            <label className="block text-slate-300 mb-1">Dense Fog Cutoff (m)</label>
-            <input type="number" value={fogCutoff} onChange={(e) => setFogCutoff(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-white" />
+            <label className="block text-ink-secondary mb-1">Fog Limit (m)</label>
+            <input type="number" value={fogCutoff} onChange={(e) => setFogCutoff(e.target.value)} className="frost-input w-full px-3 py-2 text-sm" />
           </div>
           <div>
-            <label className="block text-slate-300 mb-1">High Wind Limit (km/h)</label>
-            <input type="number" value={windCutoff} onChange={(e) => setWindCutoff(e.target.value)} className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-white" />
+            <label className="block text-ink-secondary mb-1">Wind Limit (km/h)</label>
+            <input type="number" value={windCutoff} onChange={(e) => setWindCutoff(e.target.value)} className="frost-input w-full px-3 py-2 text-sm" />
           </div>
         </div>
-        <button type="submit" className="rounded-xl bg-sky-500 px-4 py-2 font-semibold text-slate-950 hover:bg-sky-400">
-          Save Thresholds
+        <button type="submit" className="rounded-xl bg-frost-500 px-4 py-2 font-semibold text-white hover:bg-frost-600">
+          Save Settings
         </button>
       </form>
     </div>

@@ -100,17 +100,31 @@ export const api = {
   // Incidents, Alerts, Notifications
   listIncidents: (siteId) => apiClient.get("/incidents", { params: siteId ? { site_id: siteId } : {} }).then((r) => r.data),
   createIncident: (data) => apiClient.post("/incidents", data).then((r) => r.data),
-  updateIncident: (id, status) => apiClient.patch(`/incidents/${id}`, { status }).then((r) => r.data),
-  listAlerts: (siteId) => apiClient.get("/alerts", { params: siteId ? { site_id: siteId } : {} }).then((r) => r.data),
+  updateIncident: (id, status, manager_response = undefined) =>
+    apiClient
+      .patch(`/incidents/${id}`, manager_response !== undefined ? { status, manager_response } : { status })
+      .then((r) => r.data),
+  listAlerts: (siteId, includeCleared = false) =>
+    apiClient
+      .get("/alerts", { params: { ...(siteId ? { site_id: siteId } : {}), include_cleared: includeCleared } })
+      .then((r) => r.data),
   acknowledgeAlert: (id) => apiClient.post(`/alerts/${id}/acknowledge`).then((r) => r.data),
+  respondToAlert: (id, response, acknowledge = true) =>
+    apiClient.post(`/alerts/${id}/respond`, { response, acknowledge }).then((r) => r.data),
+  clearAlert: (id) => apiClient.post(`/alerts/${id}/clear`).then((r) => r.data),
+  clearOldMessages: () => apiClient.post("/alerts/clear-old").then((r) => r.data),
   requestSupervisorAssistance: (siteId, note) =>
     apiClient.post("/alerts/supervisor-assistance", null, { params: { site_id: siteId, note } }).then((r) => r.data),
-  listNotifications: () => apiClient.get("/notifications").then((r) => r.data),
+  listNotifications: (includeCleared = false) =>
+    apiClient.get("/notifications", { params: { include_cleared: includeCleared } }).then((r) => r.data),
   markNotificationRead: (id) => apiClient.post(`/notifications/${id}/read`).then((r) => r.data),
+  clearNotification: (id) => apiClient.post(`/notifications/${id}/clear`).then((r) => r.data),
 
   // Voice Copilots
   queryManagerCopilot: (data) => apiClient.post("/voice/manager/query", data).then((r) => r.data),
   queryWorkerCopilot: (data) => apiClient.post("/voice/worker/query", data).then((r) => r.data),
+  confirmVoiceAction: (action_id) => apiClient.post("/voice/actions/confirm", { action_id }).then((r) => r.data),
+  cancelVoiceAction: (action_id) => apiClient.post("/voice/actions/cancel", { action_id }).then((r) => r.data),
   getVoiceHistory: () => apiClient.get("/voice/history").then((r) => r.data),
 
   // Reports, Audit, System/AWS

@@ -1,39 +1,39 @@
 export const RISK_STYLES = {
   low: {
-    bg: "bg-emerald-500/15",
-    text: "text-emerald-300",
-    border: "border-emerald-500/40",
-    hex: "#22C55E",
-    label: "LOW (0-24)",
+    bg: "bg-[#E8F5EE]",
+    text: "text-[#2B6B4D]",
+    border: "border-[#BFE2CF]",
+    hex: "#3D8B68",
+    label: "Low",
   },
   moderate: {
-    bg: "bg-amber-500/15",
-    text: "text-amber-300",
-    border: "border-amber-500/40",
-    hex: "#F59E0B",
-    label: "MODERATE (25-49)",
+    bg: "bg-[#FEF6E4]",
+    text: "text-[#8A5E14]",
+    border: "border-[#F4DEAB]",
+    hex: "#C68B2C",
+    label: "Moderate",
   },
   high: {
-    bg: "bg-orange-500/15",
-    text: "text-orange-300",
-    border: "border-orange-500/40",
-    hex: "#F97316",
-    label: "HIGH (50-74)",
+    bg: "bg-[#FDEEE4]",
+    text: "text-[#9A4D21]",
+    border: "border-[#F5CDB4]",
+    hex: "#CC6E38",
+    label: "High",
   },
   critical: {
-    bg: "bg-red-500/20",
-    text: "text-red-300",
-    border: "border-red-500/50",
-    hex: "#EF4444",
-    label: "CRITICAL (75-100)",
+    bg: "bg-[#FCE8EC]",
+    text: "text-[#963042]",
+    border: "border-[#F2C0CA]",
+    hex: "#C24B5F",
+    label: "Critical",
   },
 };
 
 export const DATA_SOURCE_STYLES = {
-  live: { bg: "bg-sky-500/20 text-sky-300 border-sky-400/40", label: "LIVE API" },
-  cached: { bg: "bg-slate-500/20 text-slate-300 border-slate-400/40", label: "CACHED" },
-  demo: { bg: "bg-indigo-500/20 text-indigo-300 border-indigo-400/40", label: "DEMO SEED" },
-  simulated: { bg: "bg-rose-500/20 text-rose-300 border-rose-400/50", label: "SIMULATED SCENARIO" },
+  live: { bg: "bg-[#E8F5EE] text-[#2B6B4D] border-[#BFE2CF]", label: "Live" },
+  cached: { bg: "bg-[#F1F5FA] text-[#526074] border-[#DCE4EF]", label: "Cached" },
+  demo: { bg: "bg-[#F0EDFA] text-[#53468F] border-[#D7CEF0]", label: "Demo" },
+  simulated: { bg: "bg-[#FCE8EC] text-[#963042] border-[#F2C0CA]", label: "Simulated" },
 };
 
 export function formatHour(hour) {
@@ -41,15 +41,30 @@ export function formatHour(hour) {
   return `${String(h).padStart(2, "0")}:00`;
 }
 
+export function formatTimeWindow(startHour, endHour) {
+  const fmt = (h) => {
+    const val = Number(h) % 24;
+    const period = val >= 12 ? "PM" : "AM";
+    const h12 = val % 12 === 0 ? 12 : val % 12;
+    return `${h12}:00 ${period}`;
+  };
+  return `${fmt(startHour)} – ${fmt(endHour)}`;
+}
+
 export function formatTimestamp(ts) {
   if (!ts) return "—";
   try {
-    return new Date(ts).toLocaleString();
+    return new Date(ts).toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
   } catch {
     return String(ts);
   }
 }
 
-export function extractErrorMessage(err, fallback = "Operation failed. Please check connection and retry.") {
+export function extractErrorMessage(err, fallback = "Something went wrong. Please try again.") {
   return err?.response?.data?.detail || err?.message || fallback;
 }

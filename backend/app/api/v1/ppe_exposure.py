@@ -73,6 +73,27 @@ def submit_ppe_checklist(
     )
     db.add(rec)
     worker.ppe_compliance_status = "verified" if all_ok else "missing_ppe"
+    if all_ok and current_user.id != worker.user_id and worker.user_id:
+        db.add(
+            Notification(
+                user_id=worker.user_id,
+                channel="in_app",
+                title="Safety gear verified",
+                body=f"{current_user.full_name} verified your winter PPE checklist. You are cleared for outdoor tasks.",
+            )
+        )
+    elif current_user.id == worker.user_id:
+        managers = db.query(User).filter(User.organization_id == site.organization_id, User.is_active.is_(True)).all()
+        for mgr in managers:
+            if mgr.role and mgr.role.name in ("admin", "manager", "supervisor"):
+                db.add(
+                    Notification(
+                        user_id=mgr.id,
+                        channel="in_app",
+                        title=f"PPE check completed — {worker.full_name}",
+                        body="All winter gear verified." if all_ok else f"Missing: {', '.join(missing)}",
+                    )
+                )
     record_audit_log(
         db=db,
         organization_id=current_user.organization_id,
@@ -143,9 +164,11 @@ def report_missing_ppe(
         organization_id=site.organization_id,
         site_id=site.id,
         target_role="manager",
+        related_user_id=current_user.id,
+        alert_type="missing_ppe",
         severity="critical",
-        title=f"Missing PPE Alert — {worker.full_name}",
-        message=f"[{site.name}] Worker reported missing PPE: {', '.join(payload.missing_items)}. Assignment restricted.",
+        title=f"Missing PPE — {worker.full_name}",
+        message=f"[{site.name}] {worker.full_name} is missing: {', '.join(payload.missing_items)}. Outdoor duty paused.",
     )
     db.add(alert)
 

@@ -8,7 +8,7 @@ from app.api.deps import get_current_user, get_org_site, require_roles
 from app.db.session import get_db
 from app.engines.optimization.cpsat_solver import run_workforce_optimization
 from app.engines.safety.rules import validate_schedule_before_approval
-from app.models.domain import Schedule, ScheduleAssignment, Task, User, WeatherRecord, Worker
+from app.models.domain import Alert, Notification, Schedule, ScheduleAssignment, Site, Task, User, WeatherRecord, Worker
 from app.schemas.domain import OptimizationRunRequest, ScheduleActionRequest, ScheduleAssignmentOut, ScheduleOut
 from app.services.audit_service import record_audit_log
 from app.services.weather_service import get_latest_site_weather, sync_live_weather_for_site
@@ -148,6 +148,17 @@ def get_my_worker_schedule(
     if not worker:
         raise HTTPException(status_code=404, detail="No worker profile linked to account.")
 
+    site = db.query(Site).filter(Site.id == worker.site_id).first()
+    org_users = (
+        db.query(User)
+        .options(joinedload(User.role))
+        .filter(User.organization_id == current_user.organization_id, User.is_active.is_(True))
+        .order_by(User.id)
+        .all()
+    )
+    mgr_name = next((u.full_name for u in org_users if u.role and u.role.name in ("manager", "admin")), None)
+    sup_name = next((u.full_name for u in org_users if u.role and u.role.name == "supervisor"), None)
+
     schedule = (
         db.query(Schedule)
         .filter(Schedule.site_id == worker.site_id, Schedule.status == "approved")
@@ -162,7 +173,14 @@ def get_my_worker_schedule(
             .first()
         )
     if not schedule:
-        return {"schedule_id": None, "schedule_status": "none", "assignments": []}
+        return {
+            "schedule_id": None,
+            "schedule_status": "none",
+            "site_name": site.name if site else "",
+            "manager_name": mgr_name,
+            "supervisor_name": sup_name,
+            "assignments": [],
+        }
 
     rows = (
         db.query(ScheduleAssignment)
@@ -176,7 +194,7 @@ def get_my_worker_schedule(
         enriched.append(
             {
                 **ScheduleAssignmentOut.model_validate(r).model_dump(),
-                "task_title": task_obj.title if task_obj else "Mandatory Warming & Hydration Break",
+                "task_title": task_obj.title if task_obj else "Warming & Hydration Break",
                 "task_description": task_obj.description if task_obj else r.notes,
                 "required_ppe": task_obj.requirements.required_ppe_json if task_obj and task_obj.requirements else [],
                 "is_safety_restricted": task_obj.is_safety_restricted if task_obj else False,
@@ -186,6 +204,9 @@ def get_my_worker_schedule(
         "schedule_id": schedule.id,
         "schedule_status": schedule.status,
         "solver_status": schedule.solver_status,
+        "site_name": site.name if site else "",
+        "manager_name": mgr_name,
+        "supervisor_name": sup_name,
         "assignments": enriched,
     }
 
@@ -253,6 +274,31 @@ def approve_schedule(
     sched.status = "approved"
     sched.approved_by_user_id = current_user.id
     sched.approved_at = datetime.now(timezone.utc)
+    approve_note = (payload.reason if payload and payload.reason else "").strip()
+    db.add(
+        Alert(
+            organization_id=site.organization_id,
+            site_id=site.id,
+            target_role="worker",
+            related_user_id=current_user.id,
+            alert_type="schedule",
+            severity="moderate",
+            title=f"Shift Schedule Approved — {site.name}",
+            message=f"{current_user.full_name} approved today's updated shift plan." + (f" Note: {approve_note}" if approve_note else " Check your Tasks tab for your time window."),
+            manager_response=approve_note,
+            responded_at=datetime.now(timezone.utc),
+        )
+    )
+    for w in workers:
+        if w.user_id:
+            db.add(
+                Notification(
+                    user_id=w.user_id,
+                    channel="in_app",
+                    title="Today's shift schedule is ready",
+                    body=f"Approved by {current_user.full_name}." + (f" {approve_note}" if approve_note else " Open Tasks to confirm your time window."),
+                )
+            )
     record_audit_log(
         db=db,
         organization_id=site.organization_id,

@@ -301,17 +301,18 @@ def run_workforce_optimization(
         model.add(max_load == 0)
         model.add(min_load == 0)
 
-    # Objective: prioritize safe task completion, minimize risk score, balance workload, preserve stability
+    # Objective: strongly preserve workforce productivity (schedule all safe eligible tasks),
+    # minimize cold/weather risk, balance workload fairly, and keep shift stability.
     objective_terms = []
     for task in eligible_tasks:
-        objective_terms.append(task.priority * 1000 * task_scheduled[task.id])
+        objective_terms.append((task.priority * 2500 + 2000) * task_scheduled[task.id])
     for key, var in assign_vars.items():
-        risk_penalty = int(round(slot_risk[key] * 12))
+        risk_penalty = int(round(slot_risk[key] * 10))
         stability_bonus = 0
         if previous_task_hours and previous_task_hours.get(key[1]) == key[2]:
             stability_bonus = 40
         objective_terms.append((-risk_penalty + stability_bonus) * var)
-    objective_terms.append(-80 * (max_load - min_load))
+    objective_terms.append(-60 * (max_load - min_load))
     model.maximize(sum(objective_terms))
 
     solver = cp_model.CpSolver()
@@ -353,7 +354,7 @@ def run_workforce_optimization(
             "risk_reduction_pct": 0.0,
             "utilization_pct": 0.0,
             "explanation_summary": (
-                f"OR-Tools CP-SAT returned {solver_status}. No safe assignment satisfied all hard constraints."
+                "Could not build a safe schedule right now because one or more safety, gear, skill, or weather rules blocked every available slot."
             ),
             "diagnostics": {
                 "task_blocked_reasons": task_blocked_reasons,
@@ -375,8 +376,8 @@ def run_workforce_optimization(
             scheduled_task_ids.add(t_id)
             worker_assigned_hours[w_id].append((start_h, start_h + dur_h, task_obj.outdoor_exposure_level))
             break_note = (
-                f"CP-SAT safe window {start_h:02d}:00-{start_h + dur_h:02d}:00"
-                + (" (includes mid-task 15m warming rotation)" if dur_h * 60 > next(w for w in active_workers if w.id == w_id).max_continuous_exposure_min and task_obj.outdoor_exposure_level not in ("indoor", "sheltered") else "")
+                f"Safe window {start_h:02d}:00–{start_h + dur_h:02d}:00"
+                + (" (includes a 15-min warming break mid-task)" if dur_h * 60 > next(w for w in active_workers if w.id == w_id).max_continuous_exposure_min and task_obj.outdoor_exposure_level not in ("indoor", "sheltered") else "")
             )
             scheduled_assignments.append(
                 {
@@ -459,10 +460,12 @@ def run_workforce_optimization(
     used_hours = sum(end - start for blocks in worker_assigned_hours.values() for start, end, _ in blocks)
     util_pct = round((used_hours / max(1, total_avail_capacity)) * 100.0, 1)
 
+    productivity_pct = round((len(scheduled_task_ids) / max(1, len(eligible_tasks))) * 100.0, 1)
     explanation = (
-        f"OR-Tools CP-SAT ({solver_status}) safely scheduled {len(scheduled_task_ids)}/{len(eligible_tasks)} tasks "
-        f"into optimal weather windows, postponed {postponed_count} high-risk/unmatched task(s), "
-        f"and reduced average assignment risk from {baseline_avg} to {opt_avg} ({reduction}% reduction)."
+        f"Scheduled {len(scheduled_task_ids)} of {len(eligible_tasks)} tasks ({productivity_pct}% work covered) "
+        f"into the safest available time windows"
+        + (f", paused {postponed_count} task(s) due to safety limits" if postponed_count else " with zero work lost")
+        + f", and lowered average risk from {baseline_avg} to {opt_avg} ({reduction}% safer)."
     )
 
     return {
@@ -476,7 +479,9 @@ def run_workforce_optimization(
         "explanation_summary": explanation,
         "diagnostics": {
             "scheduled_tasks_count": len(scheduled_task_ids),
+            "total_tasks_count": len(eligible_tasks),
             "postponed_tasks_count": postponed_count,
+            "productivity_preserved_pct": productivity_pct,
             "task_blocked_reasons": task_blocked_reasons,
             "worker_blocked_reasons": worker_blocked_reasons,
             "solve_time_ms": round(solver.wall_time * 1000, 2),

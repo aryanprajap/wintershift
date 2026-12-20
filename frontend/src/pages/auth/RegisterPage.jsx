@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Building2, Snowflake } from "lucide-react";
+import { Snowflake, ArrowRight } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { extractErrorMessage } from "../../utils/formatters";
 
@@ -33,101 +33,106 @@ export function RegisterPage() {
   };
 
   return (
-    <div className="min-h-screen bg-arctic-950 flex items-center justify-center px-4 py-10">
-      <div className="frost-card w-full max-w-lg rounded-2xl p-6 sm:p-8">
-        <div className="flex items-center gap-2 text-sky-300 text-xs font-semibold">
-          <Snowflake className="h-4 w-4" /> WinterShift Organization Onboarding
+    <div className="min-h-screen bg-gradient-to-br from-[#F4F7FB] via-[#EDF2F9] to-[#F3EFFA] flex items-center justify-center p-4 sm:p-8">
+      <div className="w-full max-w-lg rounded-3xl bg-white border border-mist-200 shadow-pop p-7 sm:p-9">
+        <div className="flex items-center gap-2.5">
+          <div className="h-9 w-9 rounded-xl bg-frost-500 text-white flex items-center justify-center">
+            <Snowflake className="h-4 w-4" />
+          </div>
+          <span className="text-base font-bold text-ink">FrostIQ</span>
         </div>
-        <h1 className="mt-2 text-2xl font-bold text-white flex items-center gap-2">
-          <Building2 className="h-5 w-5 text-sky-400" />
-          Create Manager &amp; Organization
-        </h1>
+
+        <h1 className="mt-5 text-2xl font-bold tracking-tight text-ink">Create your workspace</h1>
+        <p className="mt-1 text-xs text-ink-muted">Set up your organization and manager account.</p>
 
         {error && (
-          <div className="mt-4 rounded-lg border border-red-500/40 bg-red-500/15 p-3 text-xs text-red-200">{error}</div>
+          <div className="mt-4 rounded-xl border border-[#F2C0CA] bg-[#FCE8EC] p-3 text-xs text-[#862B3D]">{error}</div>
         )}
 
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3.5">
+        <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div>
-            <label className="block text-xs text-slate-300 mb-1">Organization Name</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Organization Name</label>
             <input
               required
               value={form.organization_name}
               onChange={(e) => setForm({ ...form, organization_name: e.target.value })}
-              placeholder="Alpine Builders Pvt Ltd"
-              className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-sm text-white"
+              placeholder="Alpine Builders"
+              className="frost-input w-full px-3.5 py-2.5 text-sm"
             />
           </div>
           <div className="grid sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs text-slate-300 mb-1">Primary Industry</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">Industry</label>
               <select
                 value={form.industry_type}
                 onChange={(e) => setForm({ ...form, industry_type: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-sm text-white"
+                className="frost-input w-full px-3.5 py-2.5 text-sm"
               >
-                <option value="construction">Construction &amp; Infrastructure</option>
-                <option value="logistics">Logistics &amp; Transportation</option>
-                <option value="municipal">Municipal &amp; Public Services</option>
+                <option value="construction">Construction</option>
+                <option value="logistics">Logistics</option>
+                <option value="municipal">Municipal</option>
               </select>
             </div>
             <div>
-              <label className="block text-xs text-slate-300 mb-1">Copilot Language</label>
+              <label className="block text-xs font-medium text-ink-secondary mb-1">Voice Language</label>
               <select
                 value={form.preferred_language}
                 onChange={(e) => setForm({ ...form, preferred_language: e.target.value })}
-                className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-sm text-white"
+                className="frost-input w-full px-3.5 py-2.5 text-sm"
               >
                 <option value="en">English</option>
                 <option value="hinglish">Hinglish</option>
-                <option value="hi">Hindi</option>
+                <option value="hi">Hindi (हिन्दी)</option>
               </select>
             </div>
           </div>
           <div>
-            <label className="block text-xs text-slate-300 mb-1">Manager Full Name</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Your Full Name</label>
             <input
               required
               value={form.full_name}
               onChange={(e) => setForm({ ...form, full_name: e.target.value })}
               placeholder="Aryan Prajapati"
-              className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-sm text-white"
+              className="frost-input w-full px-3.5 py-2.5 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-300 mb-1">Email</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Work Email</label>
             <input
               type="email"
               required
               value={form.email}
               onChange={(e) => setForm({ ...form, email: e.target.value })}
-              className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-sm text-white"
+              placeholder="you@company.com"
+              className="frost-input w-full px-3.5 py-2.5 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs text-slate-300 mb-1">Password (min 8 chars)</label>
+            <label className="block text-xs font-medium text-ink-secondary mb-1">Password</label>
             <input
               type="password"
               required
               minLength={8}
               value={form.password}
               onChange={(e) => setForm({ ...form, password: e.target.value })}
-              className="w-full rounded-xl border border-slate-700 bg-arctic-950 px-3 py-2 text-sm text-white"
+              placeholder="At least 8 characters"
+              className="frost-input w-full px-3.5 py-2.5 text-sm"
             />
           </div>
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-xl bg-sky-500 py-2.5 text-sm font-semibold text-slate-950 hover:bg-sky-400 disabled:opacity-50"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-frost-500 py-2.5 text-sm font-semibold text-white hover:bg-frost-600 transition disabled:opacity-60"
           >
-            {loading ? "Creating Account..." : "Create Organization"}
+            {loading ? "Creating..." : "Create Workspace"}
+            {!loading && <ArrowRight className="h-4 w-4" />}
           </button>
         </form>
 
-        <p className="mt-4 text-center text-xs text-slate-400">
-          Already registered?{" "}
-          <Link to="/login" className="text-sky-400 hover:underline">
-            Back to Sign In
+        <p className="mt-5 text-center text-xs text-ink-muted">
+          Already have an account?{" "}
+          <Link to="/login" className="font-semibold text-frost-500 hover:underline">
+            Sign in
           </Link>
         </p>
       </div>

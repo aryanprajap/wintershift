@@ -14,7 +14,6 @@ import { OptimizationPage } from "./pages/manager/OptimizationPage";
 import { ProtectionPage } from "./pages/manager/ProtectionPage";
 import { IncidentsAlertsPage } from "./pages/manager/IncidentsAlertsPage";
 import { ManagerCopilotPage } from "./pages/manager/ManagerCopilotPage";
-import { ReportsAuditPage } from "./pages/manager/ReportsAuditPage";
 import { SettingsProfilePage } from "./pages/manager/SettingsProfilePage";
 import { WorkerHomePage } from "./pages/worker/WorkerHomePage";
 import { WorkerTasksPage } from "./pages/worker/WorkerTasksPage";
@@ -28,8 +27,8 @@ function ProtectedRoute({ allowedRoles, children }) {
   const { user, loading } = useAuth();
   if (loading) {
     return (
-      <div className="min-h-screen bg-arctic-950 flex items-center justify-center text-sky-300 text-sm">
-        Loading WinterShift session...
+      <div className="min-h-screen bg-canvas flex items-center justify-center text-ink-muted text-sm">
+        Loading FrostIQ...
       </div>
     );
   }
@@ -71,8 +70,8 @@ export function AppRoutes() {
         <Route path="protection" element={<ProtectionPage />} />
         <Route path="incidents" element={<IncidentsAlertsPage />} />
         <Route path="copilot" element={<ManagerCopilotPage />} />
-        <Route path="reports" element={<ReportsAuditPage />} />
         <Route path="settings" element={<SettingsProfilePage />} />
+        <Route path="reports" element={<Navigate to="/manager" replace />} />
       </Route>
 
       <Route
