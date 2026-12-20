@@ -104,7 +104,7 @@ def create_worker(
                 day_of_week=dow,
                 start_hour=7,
                 end_hour=17,
-                is_available=(dow < 6),
+                is_available=True,
             )
         )
 

@@ -226,7 +226,7 @@ def execute_pending_action(db: Session, user: User, action_id: str) -> Dict[str,
         db.flush()
         db.add(WorkerSkill(worker_id=worker.id, skill_name=skill_name, certification_code=f"CERT-{code}", verified=True))
         for dow in range(7):
-            db.add(WorkerAvailability(worker_id=worker.id, day_of_week=dow, start_hour=7, end_hour=17, is_available=(dow < 6)))
+            db.add(WorkerAvailability(worker_id=worker.id, day_of_week=dow, start_hour=7, end_hour=17, is_available=True))
         record_audit_log(
             db=db,
             organization_id=user.organization_id,
