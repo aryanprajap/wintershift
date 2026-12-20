@@ -13,7 +13,23 @@ from app.services.audit_service import record_audit_log
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
-def _user_to_out(user: User) -> UserOut:
+def _org_leadership(db: Session | None, org_id: int) -> tuple[str | None, str | None]:
+    if db is None:
+        return None, None
+    users = (
+        db.query(User)
+        .options(joinedload(User.role))
+        .filter(User.organization_id == org_id, User.is_active.is_(True))
+        .order_by(User.id)
+        .all()
+    )
+    mgr = next((u.full_name for u in users if u.role and u.role.name in ("manager", "admin")), None)
+    sup = next((u.full_name for u in users if u.role and u.role.name == "supervisor"), None)
+    return mgr, sup
+
+
+def _user_to_out(user: User, db: Session | None = None) -> UserOut:
+    mgr_name, sup_name = _org_leadership(db, user.organization_id)
     return UserOut(
         id=user.id,
         organization_id=user.organization_id,
@@ -23,6 +39,8 @@ def _user_to_out(user: User) -> UserOut:
         preferred_language=user.preferred_language,
         is_active=user.is_active,
         worker_id=user.worker_profile.id if user.worker_profile else None,
+        manager_name=mgr_name,
+        supervisor_name=sup_name,
     )
 
 
@@ -98,7 +116,7 @@ def register_manager(payload: RegisterRequest, db: Session = Depends(get_db)):
     return TokenResponse(
         access_token=create_token(str(user.id), "access", claims),
         refresh_token=create_token(str(user.id), "refresh", claims),
-        user=_user_to_out(user),
+        user=_user_to_out(user, db),
     )
 
 
@@ -130,7 +148,7 @@ def login(payload: LoginRequest, db: Session = Depends(get_db)):
     return TokenResponse(
         access_token=create_token(str(user.id), "access", claims),
         refresh_token=create_token(str(user.id), "refresh", claims),
-        user=_user_to_out(user),
+        user=_user_to_out(user, db),
     )
 
 
@@ -151,10 +169,10 @@ def refresh_token(payload: RefreshRequest, db: Session = Depends(get_db)):
     return TokenResponse(
         access_token=create_token(str(user.id), "access", claims),
         refresh_token=create_token(str(user.id), "refresh", claims),
-        user=_user_to_out(user),
+        user=_user_to_out(user, db),
     )
 
 
 @router.get("/me", response_model=UserOut)
-def get_me(current_user: User = Depends(get_current_user)):
-    return _user_to_out(current_user)
+def get_me(current_user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    return _user_to_out(current_user, db)

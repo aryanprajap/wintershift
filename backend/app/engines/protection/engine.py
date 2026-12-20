@@ -114,7 +114,7 @@ def evaluate_and_apply_protection(
                 },
             )
             aws_service.publish_safety_alert(
-                subject=f"WinterShift Protection Mode: {site.name}",
+                subject=f"FrostIQ Protection Mode: {site.name}",
                 message=f"{len(created_events)} safety rule violation(s) activated Protection Mode.",
                 metadata={"site_id": site.id, "site_risk": eval_result["site_risk"]["score"]},
             )
@@ -192,6 +192,32 @@ def clear_protection_event(
     )
     if remaining_active == 0:
         site.protection_mode_active = False
+
+    # Notify affected worker(s) when a safety hold is cleared
+    db.add(
+        Alert(
+            organization_id=site.organization_id,
+            site_id=site.id,
+            target_role="worker",
+            related_user_id=actor.id,
+            alert_type="manager_reply",
+            severity="moderate",
+            title=f"Safety Stop Cleared — {site.name}",
+            message=f"{actor.full_name} cleared '{event.rule_violated}'. Note: {clearance_notes}",
+            manager_response=clearance_notes,
+            responded_at=datetime.now(timezone.utc),
+        )
+    )
+    for w in workers:
+        if w.user_id and (event.worker_id is None or w.id == event.worker_id):
+            db.add(
+                Notification(
+                    user_id=w.user_id,
+                    channel="in_app",
+                    title="Safety stop cleared",
+                    body=f"{actor.full_name} cleared the safety hold: {clearance_notes}",
+                )
+            )
 
     record_audit_log(
         db=db,

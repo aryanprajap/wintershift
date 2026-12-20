@@ -133,7 +133,7 @@ def seed() -> None:
             for sk in skills:
                 db.add(WorkerSkill(worker_id=w.id, skill_name=sk, certification_code=f"CERT-{code}-{sk[:4].upper()}", verified=True))
             for dow in range(7):
-                db.add(WorkerAvailability(worker_id=w.id, day_of_week=dow, start_hour=7, end_hour=17, is_available=(dow < 6)))
+                db.add(WorkerAvailability(worker_id=w.id, day_of_week=dow, start_hour=7, end_hour=17, is_available=True))
             db.add(
                 PPERecord(
                     worker_id=w.id,

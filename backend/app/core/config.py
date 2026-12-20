@@ -43,6 +43,9 @@ class Settings(BaseSettings):
     AWS_INTEGRATION_MODE: str = "local_audit"
     BEDROCK_MODEL_ID: str = ""
     ENABLE_BEDROCK_COPILOT: bool = False
+    COPILOT_LLM_PROVIDER: str = ""  # "", "bedrock", "openai", "gemini"
+    COPILOT_API_KEY: str = ""
+    COPILOT_MODEL: str = ""
 
     ML_MODELS_DIR: Path = BASE_DIR / "ml_models"
     DATASETS_DIR: Path = BASE_DIR / "datasets"

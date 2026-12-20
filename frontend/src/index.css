@@ -4,14 +4,39 @@
 
 @layer base {
   body {
-    background-color: #060b14;
-    color: #f1f5f9;
-    font-family: Inter, system-ui, -apple-system, sans-serif;
+    background-color: #f4f7fb;
+    color: #1e293b;
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  input,
+  select,
+  textarea {
+    color: #1e293b;
   }
 }
 
 .frost-card {
-  background: linear-gradient(180deg, rgba(17, 28, 46, 0.92) 0%, rgba(11, 18, 32, 0.96) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.14);
-  box-shadow: 0 10px 30px -12px rgba(2, 132, 199, 0.18);
+  background: #ffffff;
+  border: 1px solid #e3e9f2;
+  box-shadow: 0 1px 3px rgba(30, 41, 59, 0.04), 0 10px 26px -18px rgba(74, 111, 165, 0.22);
+}
+
+.frost-surface {
+  background: #f8fafd;
+  border: 1px solid #e6ecf4;
+}
+
+.frost-input {
+  background: #ffffff;
+  border: 1px solid #d5dfec;
+  color: #1e293b;
+  border-radius: 0.75rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.frost-input:focus {
+  outline: none;
+  border-color: #4a6fa5;
+  box-shadow: 0 0 0 3px rgba(74, 111, 165, 0.14);
 }

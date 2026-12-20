@@ -9,10 +9,16 @@ from sqlalchemy.orm import sessionmaker
 BACKEND_DIR = Path(__file__).resolve().parents[1] / "backend"
 sys.path.insert(0, str(BACKEND_DIR))
 
+from app.core.config import settings  # noqa: E402
 from app.core.rate_limit import api_rate_limiter, auth_rate_limiter  # noqa: E402
 from app.db.base import Base  # noqa: E402
 from app.db.session import get_db  # noqa: E402
 from app.main import app  # noqa: E402
+
+# Keep automated tests deterministic, free, and independent of external LLM keys
+settings.COPILOT_LLM_PROVIDER = ""
+settings.COPILOT_API_KEY = ""
+settings.ENABLE_BEDROCK_COPILOT = False
 
 TEST_DB_URL = os.environ.get(
     "WINTERSHIFT_TEST_DB_URL",
